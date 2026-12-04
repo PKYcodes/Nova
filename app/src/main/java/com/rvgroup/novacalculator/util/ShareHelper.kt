@@ -1,5 +1,6 @@
 package com.rvgroup.novacalculator.util
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,7 +27,7 @@ object ShareHelper {
                 "${context.packageName}.fileprovider",
                 file
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -42,6 +43,7 @@ object ShareHelper {
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TITLE, title)
             putExtra(Intent.EXTRA_TEXT, caption)
+            clipData = ClipData.newRawUri(title, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(intent, title).apply {
@@ -107,6 +109,7 @@ object ShareHelper {
             if (uri != null) {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri(chooserTitle, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } else {
                 type = "text/plain"
@@ -127,6 +130,8 @@ object ShareHelper {
                 context.startActivity(chooser)
             }
         } catch (_: Exception) {
+            // Clear package before falling back to system chooser so it isn't stuck on broken targetPkg
+            intent.setPackage(null)
             val chooser = Intent.createChooser(intent, chooserTitle).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -150,7 +155,8 @@ object ShareHelper {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(Intent.EXTRA_SUBJECT, "Nova Calculator History — RV Group LTD")
-                putExtra(Intent.EXTRA_TEXT, content)
+                putExtra(Intent.EXTRA_TEXT, "Nova Calculator History Export ($safeName)")
+                clipData = ClipData.newRawUri(safeName, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             val chooser = Intent.createChooser(intent, "Export History").apply {

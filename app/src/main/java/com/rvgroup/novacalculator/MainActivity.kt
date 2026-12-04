@@ -18,9 +18,9 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.rvgroup.novacalculator.bridge.NovaNativeBridge
 import com.rvgroup.novacalculator.util.HapticHelper
@@ -32,6 +32,7 @@ import com.rvgroup.novacalculator.util.SpeechHelper
  */
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var rootLayout: FrameLayout
     private lateinit var webView: WebView
     private lateinit var hapticHelper: HapticHelper
     private lateinit var speechHelper: SpeechHelper
@@ -41,17 +42,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         // Configure dark system bars matching #06070D
-        window.statusBarColor = Color.parseColor("#06070D")
-        window.navigationBarColor = Color.parseColor("#06070D")
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
+        applySystemBarColor("#06070D")
 
         hapticHelper = HapticHelper(this)
         speechHelper = SpeechHelper(this)
 
-        val rootLayout = FrameLayout(this).apply {
+        rootLayout = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#06070D"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -89,7 +85,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Serve bundled assets over https://appassets.androidplatform.net/assets/
-        // so native ES modules (<script type="module">), localStorage, and Canvas work seamlessly.
         val assetLoader = WebViewAssetLoader.Builder()
             .setDomain("appassets.androidplatform.net")
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -104,7 +99,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Native dialogs for confirm() (Clear History) and prompt() (Add Note to calculation)
+        // Native dialogs for alert(), confirm(), and prompt()
         webView.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(
                 view: WebView?,
@@ -112,6 +107,10 @@ class MainActivity : AppCompatActivity() {
                 message: String?,
                 result: JsResult?
             ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Nova Calculator")
                     .setMessage(message ?: "")
@@ -127,6 +126,10 @@ class MainActivity : AppCompatActivity() {
                 message: String?,
                 result: JsResult?
             ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Confirm")
                     .setMessage(message ?: "")
@@ -144,6 +147,10 @@ class MainActivity : AppCompatActivity() {
                 defaultValue: String?,
                 result: JsPromptResult?
             ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
                 val input = EditText(this@MainActivity).apply {
                     setText(defaultValue ?: "")
                     setSelection(text.length)
@@ -175,7 +182,8 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-                // Handle status bar, camera notch, and bottom navigation bar insets
+
+        // Handle status bar, camera notch, and bottom navigation bar insets
         ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -190,10 +198,11 @@ class MainActivity : AppCompatActivity() {
         // Handle Android system Back gesture / button: close open drawers first
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (isFinishing || isDestroyed) return
                 webView.evaluateJavascript(
                     "(function(){ return Boolean(window.__novaHandleBack && window.__novaHandleBack()); })()"
                 ) { res ->
-                    if (res != "true") {
+                    if (!isFinishing && !isDestroyed && res != "true") {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
                         isEnabled = true
@@ -203,9 +212,48 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    fun applySystemBarColor(colorHex: String) {
+        try {
+            val parsed = Color.parseColor(colorHex)
+            @Suppress("DEPRECATION")
+            window.statusBarColor = parsed
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = parsed
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+            if (::rootLayout.isInitialized) {
+                rootLayout.setBackgroundColor(parsed)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.onResume()
+            webView.resumeTimers()
+        }
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            webView.onPause()
+            webView.pauseTimers()
+        }
+        super.onPause()
+    }
+
     override fun onDestroy() {
         speechHelper.shutdown()
-        webView.destroy()
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.removeJavascriptInterface("AndroidBridge")
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
         super.onDestroy()
     }
 }

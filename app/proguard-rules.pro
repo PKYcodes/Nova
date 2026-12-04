@@ -4,3 +4,4 @@
 }
 -keepattributes JavascriptInterface
 -keepattributes *Annotation*
+-keep class com.rvgroup.novacalculator.BuildConfig { *; }

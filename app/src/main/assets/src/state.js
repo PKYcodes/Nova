@@ -10,7 +10,7 @@ import { OPS, isOp, compute, trimNumber, evaluateExpression } from "./core/engin
 import { formatNumber } from "./core/format.js";
 import { numberFormat } from "./settings.js";
 import { MEMORY_KEY, safeSetItem } from "./storage.js";
-import { sfxDigit, sfxOperator, sfxEquals, sfxClear, sfxError } from "./audio.js";
+import { sfxDigit, sfxOperator, sfxEquals, sfxClear, sfxError, vibrate } from "./audio.js";
 import { showToast } from "./toast.js";
 
 export const hooks = {
@@ -353,7 +353,7 @@ class CalculatorState {
     this.memoryValue = 0;
     this.#persistMemory();
     sfxClear();
-    if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
+    vibrate(6);
     hooks.onMemoryChange?.();
   }
   memoryRecall() {
@@ -374,7 +374,7 @@ class CalculatorState {
     this.memoryValue += sign * n;
     this.#persistMemory();
     sfxOperator();
-    if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+    vibrate(10);
     showToast((sign > 0 ? "M+ " : "M− ") + formatNumber(trimNumber(n), numberFormat));
     hooks.onMemoryChange?.();
   }

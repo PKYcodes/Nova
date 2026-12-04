@@ -1,4 +1,4 @@
-const CACHE_NAME = "nova-calc-v29";
+const CACHE_NAME = "nova-calc-v31";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -36,7 +36,6 @@ const APP_SHELL = [
   "./src/shareImage.js",
   "./src/shareModal.js",
   "./src/menu.js",
-  "./src/install.js",
   "./src/keypad.js",
   "./src/paste.js",
   "./src/splash.js",

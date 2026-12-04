@@ -33,7 +33,7 @@ function calculateEMI() {
   const rawTenure = parseFloat(emiTenureInput.value) || 0;
   const N = isTenureYears ? rawTenure * 12 : rawTenure;
 
-  if (P <= 0 || annualRate <= 0 || N <= 0) {
+  if (P <= 0 || annualRate < 0 || N <= 0) {
     emiMonthlyDisplay.textContent = "₹ 0";
     emiTotalInterestDisplay.textContent = "₹ 0";
     emiTotalAmountDisplay.textContent = "₹ 0";
@@ -42,10 +42,15 @@ function calculateEMI() {
     return;
   }
 
-  // Monthly interest rate = Annual / (12 * 100)
-  const r = annualRate / (12 * 100);
-  // EMI = [P * r * (1 + r)^N] / [(1 + r)^N - 1]
-  const emi = (P * r * Math.pow(1 + r, N)) / (Math.pow(1 + r, N) - 1);
+  // Support 0% No-Cost EMI cleanly
+  let emi;
+  if (annualRate === 0) {
+    emi = P / N;
+  } else {
+    const r = annualRate / (12 * 100);
+    const factor = Math.pow(1 + r, N);
+    emi = (P * r * factor) / (factor - 1);
+  }
   const totalPayable = emi * N;
   const totalInterest = totalPayable - P;
 

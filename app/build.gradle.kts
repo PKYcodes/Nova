@@ -1,6 +1,3 @@
-import java.io.FileInputStream
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,8 +11,8 @@ android {
         applicationId = "com.rvgroup.novacalculator"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.1.1"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -36,8 +33,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             val keystoreFile = rootProject.file("keystore/nova-release.jks")
             signingConfig = if (keystoreFile.exists()) {
                 signingConfigs.getByName("release")

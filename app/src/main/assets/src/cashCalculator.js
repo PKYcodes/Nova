@@ -28,7 +28,7 @@ export function calculateCash() {
   DENOMINATIONS.forEach((denom) => {
     const input = document.getElementById(`noteCount_${denom}`);
     const subtotalEl = document.getElementById(`subtotal_${denom}`);
-    const count = parseInt(input?.value || "0", 10) || 0;
+    const count = Math.max(0, parseInt(input?.value || "0", 10) || 0);
     const sub = count * denom;
     grandTotal += sub;
     totalNotes += count;

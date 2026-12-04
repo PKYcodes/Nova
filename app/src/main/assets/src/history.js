@@ -10,13 +10,21 @@ import { render } from "./render.js";
 import { makeDrawerControls } from "./drawers.js";
 import { formatNumber } from "./core/format.js";
 import { numberFormat } from "./settings.js";
-import { sfxClear } from "./audio.js";
+import { sfxClear, vibrate } from "./audio.js";
 import { showToast } from "./toast.js";
 import { shareAsImage, shareViaWhatsApp } from "./shareImage.js";
 import { openShareModal } from "./shareModal.js";
 import { OP_META } from "./checkOverlay.js";
 
 function fmt(numStr) { return formatNumber(numStr, numberFormat); }
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export const historyDrawer = makeDrawerControls(drawer, drawerBackdrop, drawerHandle, tapeScroll);
 
@@ -191,14 +199,14 @@ export function renderHistory() {
     li.innerHTML = `
       <div class="tape-top">
         ${selectionMode ? `<span class="tape-check ${selectedIds.has(entry.id) ? "checked" : ""}"></span>` : ""}
-        <div class="tape-expr">${entry.expr}</div>
-        <div class="tape-time">${formatTime(entry.ts)}</div>
+        <div class="tape-expr">${escapeHtml(entry.expr)}</div>
+        <div class="tape-time">${escapeHtml(formatTime(entry.ts))}</div>
       </div>
-      <div class="tape-result">= ${entry.result}</div>
+      <div class="tape-result">= ${escapeHtml(entry.result)}</div>
       ${renderStepsHTML(entry.steps)}
       <div class="tape-actions">
-        <div class="tape-note ${entry.note ? "has-note" : "add-note"}" data-note-for="${entry.id}">
-          ${entry.note ? "🏷 " + entry.note : "+ note"}
+        <div class="tape-note ${entry.note ? "has-note" : "add-note"}" data-note-for="${escapeHtml(entry.id)}">
+          ${entry.note ? "🏷 " + escapeHtml(entry.note) : "+ note"}
         </div>
         <button class="tape-share" data-share-for="${entry.id}" aria-label="Share as image">
           <svg viewBox="0 0 24 24" width="14" height="14"><circle cx="18" cy="5" r="2.4" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="6" cy="12" r="2.4" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="18" cy="19" r="2.4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8.1 10.7l7.8-4.4M8.1 13.3l7.8 4.4" stroke="currentColor" stroke-width="1.8"/></svg>
@@ -244,7 +252,7 @@ export function renderHistory() {
       state.editingTokenIndex = null;
       state.caretPos = null;
       render();
-      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+      vibrate(10);
       showToast(`${entry.result} loaded — aage calculate karo`);
       historyDrawer.close();
     });
@@ -254,7 +262,7 @@ export function renderHistory() {
       pressTimer = setTimeout(() => {
         if (!selectionMode) enterSelectionMode();
         toggleSelect(entry.id);
-        if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+        vibrate(10);
       }, 550);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
@@ -298,6 +306,6 @@ function exportHistory() {
   URL.revokeObjectURL(url);
   showToast(`${entries.length} calculations exported`);
   safeSetItem(LAST_EXPORT_KEY, String(Date.now()));
-  if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+  vibrate(10);
 }
 exportHistoryBtn.addEventListener("click", exportHistory);

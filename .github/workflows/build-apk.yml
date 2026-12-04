@@ -18,6 +18,22 @@ jobs:
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
+      - name: Setup Node.js & Run Core Math/Format Tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Automated Unit Tests
+        run: node --test tests/core.test.mjs
+
+      - name: Extract App Version from Gradle
+        id: version
+        run: |
+          VER=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "Detected Nova Calculator version: v$VER"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -29,59 +45,57 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Verify Permanent Release Keystore
+      - name: Verify Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           mkdir -p keystore
-          if [ -f keystore/nova-release.jks ]; then
-            echo "Permanent committed keystore/nova-release.jks verified! Using constant signing certificate."
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > keystore/nova-release.jks
+            echo "Loaded signing keystore from GitHub Secret."
+          elif [ -f keystore/nova-release.jks ]; then
+            echo "Using repository keystore/nova-release.jks."
           else
             echo "Generating fallback keystore..."
-            keytool -genkeypair -v \
-              -keystore keystore/nova-release.jks \
-              -alias nova_key \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -storepass rvgroup123 \
-              -keypass rvgroup123 \
-              -dname "CN=Pankaj, OU=RV Group LTD, O=RV Group LTD, L=Mumbai, ST=Maharashtra, C=IN"
+            keytool -genkeypair -v               -keystore keystore/nova-release.jks               -alias "${KEY_ALIAS:-nova_key}"               -keyalg RSA               -keysize 2048               -validity 10000               -storepass "${KEYSTORE_PASSWORD:-rvgroup123}"               -keypass "${KEY_PASSWORD:-rvgroup123}"               -dname "CN=Pankaj, OU=RV Group LTD, O=RV Group LTD, L=Mumbai, ST=Maharashtra, C=IN"
           fi
 
       - name: Build Signed Release & Debug APKs
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           gradle assembleRelease assembleDebug --stacktrace
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/Nova-Calculator-v2.1.0-RV-Group.apk
-          cp app/build/outputs/apk/debug/app-debug.apk release-output/Nova-Calculator-Debug.apk
+          cp app/build/outputs/apk/release/app-release.apk "release-output/Nova-Calculator-v${{ steps.version.outputs.version }}-RV-Group.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "release-output/Nova-Calculator-Debug.apk"
 
-      - name: Upload APK to GitHub Actions Artifacts
+      - name: Upload APKs to GitHub Actions Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Nova-Calculator-APK
+          name: Nova-Calculator-v${{ steps.version.outputs.version }}-APK
           path: release-output/*.apk
 
-      - name: Publish Signed APK to GitHub Releases
+      - name: Publish Signed Release APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.0
-          name: "Nova Calculator v2.1.0 — RV Group LTD | ♥️ BY PANKAJ"
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "Nova Calculator ${{ steps.version.outputs.tag }} — RV Group LTD | ♥️ BY PANKAJ"
           body: |
-            ### ✦ Nova Calculator (Android APK Release)
-            **— powered by RV GROUP —**  
+            ### ✦ Nova Calculator ${{ steps.version.outputs.tag }} (Android APK Release)
+            **— powered by RV GROUP —**
             **RV Group LTD | ♥️ BY PANKAJ**
 
             #### 📥 Direct APK Download
-            Neeche **Assets** section mein **`Nova-Calculator-v2.1.0-RV-Group.apk`** par tap karke download aur install karein.
+            Neeche **Assets** section mein **`Nova-Calculator-v${{ steps.version.outputs.version }}-RV-Group.apk`** par tap karke download aur install karein.
 
-            > ⚠️ **Note**: Agar aapke phone mein purana test version pehle se installed tha, to pehle use phone se **Uninstall (Delete)** karein, fir ye naya build install karein. Is build mein permanent release keystore embed kar diya gaya hai, iske baad aage ke **saare future updates bina uninstall kiye direct update** hote rahenge!
-
-            #### ✨ Highlights
-            - **Fixed Calculation Engine**: `vibrate` ReferenceError bug fixed, all operations snappy & responsive.
-            - **Built-in Financial Tools**: India GST/Tax Calculator, Loan & EMI Calculator, and Cash Counter.
-            - **Direct Social Sharing**: 1-tap WhatsApp, Telegram, X, Facebook, and SMS calculation card share.
-            - **In-App Auto-Updater**: Direct in-app update notifications and 1-tap APK update download.
+            #### ✨ What's Fixed & Upgraded
+            - **History Drawer Back-Button & XSS Fix**: Fixed backdrop freeze on Android Back press and escaped history notes.
+            - **Large Number Speech & Formatting**: Fixed `undefined Hundred Crore` and `1e,+24` scientific notation bugs.
+            - **Smarter Tools**: Fixed 0% No-Cost EMI, negative GST/Cash guards, and Age Calculator timezone accuracy.
+            - **Native Android Polish**: Dynamic status bar theme sync, fixed Share fallback & Copy button, WebView lifecycle cleanup, and accurate offline update checks.
           files: |
-            release-output/Nova-Calculator-v2.1.0-RV-Group.apk
-            release-output/Nova-Calculator-Debug.apk
+            release-output/Nova-Calculator-v${{ steps.version.outputs.version }}-RV-Group.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

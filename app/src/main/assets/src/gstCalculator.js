@@ -29,11 +29,12 @@ let currentRate = 18;
 let isInclusive = false; // default: Add GST (exclusive)
 
 function calculateGST() {
-  const rawAmt = parseFloat(gstAmountInput.value) || 0;
+  const rawAmt = Math.max(0, parseFloat(gstAmountInput.value) || 0);
   let rate = currentRate;
   if (currentRate === -1) {
     rate = parseFloat(gstCustomRate.value) || 0;
   }
+  rate = Math.max(0, Math.min(1000, rate));
 
   let net = 0;
   let tax = 0;

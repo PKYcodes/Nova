@@ -8,6 +8,7 @@ const shareBackdrop = document.getElementById("shareBackdrop");
 const shareCloseBtn = document.getElementById("shareCloseBtn");
 const shareExprPreview = document.getElementById("shareExprPreview");
 const shareResultPreview = document.getElementById("shareResultPreview");
+const shareNotePreview = document.getElementById("shareNotePreview");
 
 let activeCalc = null;
 
@@ -19,6 +20,15 @@ export function openShareModal(calc) {
   activeCalc = calc;
   if (shareExprPreview) shareExprPreview.textContent = calc.expr;
   if (shareResultPreview) shareResultPreview.textContent = "= " + calc.result;
+  if (shareNotePreview) {
+    if (calc.note && calc.note.trim()) {
+      shareNotePreview.textContent = "🏷 " + calc.note.trim();
+      shareNotePreview.hidden = false;
+    } else {
+      shareNotePreview.textContent = "";
+      shareNotePreview.hidden = true;
+    }
+  }
 
   if (shareDrawer) shareDrawer.classList.add("open");
   if (shareBackdrop) shareBackdrop.classList.add("open");
@@ -91,6 +101,14 @@ const platformActions = {
   },
   copy: (calc) => {
     const text = `${calc.expr} = ${calc.result}${calc.note ? " (" + calc.note + ")" : ""} — RV Group LTD | ♥️ BY PANKAJ`;
+    if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === "function") {
+      try {
+        window.AndroidBridge.copyToClipboard(text);
+        showToast("Text copied");
+        vibrate(8);
+        return;
+      } catch (e) {}
+    }
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {
         showToast("Text copied");

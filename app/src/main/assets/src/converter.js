@@ -5,6 +5,7 @@ import {
 } from "./dom.js";
 import { makeDrawerControls } from "./drawers.js";
 import { showToast } from "./toast.js";
+import { vibrate } from "./audio.js";
 
 const drawerControls = makeDrawerControls(convDrawer, convBackdrop, convHandle);
 
@@ -155,7 +156,7 @@ convTabs.querySelectorAll(".conv-tab").forEach((tab) => {
     convCategory = tab.dataset.cat;
     populateConvUnits();
     runConversion();
-    if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
+    vibrate(6);
   });
 });
 convFromInput.addEventListener("input", runConversion);
@@ -166,7 +167,7 @@ convSwapBtn.addEventListener("click", () => {
   convFromUnit.value = convToUnit.value;
   convToUnit.value = f;
   runConversion();
-  if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
+  vibrate(6);
 });
 convCloseBtn.addEventListener("click", drawerControls.close);
 

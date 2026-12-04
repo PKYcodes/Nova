@@ -1,6 +1,7 @@
 // ---------- Shared settings used by multiple modules (state, render, history) ----------
 import { sciWrap, sciMenuItem, sciMenuLabel, formatMenuItem, formatMenuLabel } from "./dom.js";
 import { SCI_KEY, FORMAT_KEY, safeSetItem } from "./storage.js";
+import { vibrate } from "./audio.js";
 
 export let numberFormat = localStorage.getItem(FORMAT_KEY) || "intl";
 export let sciMode = localStorage.getItem(SCI_KEY) === "on";
@@ -18,7 +19,7 @@ sciMenuItem.addEventListener("click", () => {
   sciMode = !sciMode;
   safeSetItem(SCI_KEY, sciMode ? "on" : "off");
   applySciMode();
-  if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
+  vibrate(6);
 });
 
 function applyFormatLabel() {
@@ -30,5 +31,5 @@ formatMenuItem.addEventListener("click", () => {
   safeSetItem(FORMAT_KEY, numberFormat);
   applyFormatLabel();
   onFormatChange.fn?.();
-  if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
+  vibrate(6);
 });

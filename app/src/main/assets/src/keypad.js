@@ -64,7 +64,7 @@ let clearHoldTimer = null;
 clearKey.addEventListener("pointerdown", () => {
   clearHoldTimer = setTimeout(() => {
     if (confirm("Poori history clear karein? Ye undo nahi ho sakta.")) clearHistory();
-    if (navigator.vibrate) { try { navigator.vibrate([10, 30, 10]); } catch (e) {} }
+    vibrate([10, 30, 10]);
   }, 650);
 });
 ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
@@ -73,6 +73,13 @@ clearKey.addEventListener("pointerdown", () => {
 
 // ---------- Keyboard support ----------
 window.addEventListener("keydown", (e) => {
+  const active = document.activeElement;
+  if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || active.isContentEditable)) {
+    return;
+  }
+  if (document.querySelector(".drawer.open") || !document.getElementById("updateModal")?.hidden) {
+    return;
+  }
   if (e.key >= "0" && e.key <= "9") { state.inputDigit(e.key); render(); }
   else if (e.key === ".") { state.inputDecimal(); render(); }
   else if (e.key === "+") { state.setOperator("+"); render(); }
@@ -121,7 +128,7 @@ resultLine.addEventListener("pointerdown", () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(rawVal).then(() => {
         showToast("Copied " + val);
-        if (navigator.vibrate) { try { navigator.vibrate([8, 20, 8]); } catch (e) {} }
+        vibrate([8, 20, 8]);
       }).catch(() => {});
     }
   }, 550);
@@ -140,7 +147,7 @@ resultLine.addEventListener("pointerup", () => {
       const enWords = numberToWordsFull(state.current, "en");
       showToast(words, Math.min(6000, 1500 + words.length * 35));
       speakNumber(words, soundOn, enWords);
-      if (navigator.vibrate) { try { navigator.vibrate([10, 20, 10]); } catch (e) {} }
+      vibrate([10, 20, 10]);
     }
   } else {
     lastResultTap = now;

@@ -3,12 +3,18 @@ package com.rvgroup.novacalculator.bridge
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import com.rvgroup.novacalculator.BuildConfig
+import com.rvgroup.novacalculator.MainActivity
 import com.rvgroup.novacalculator.util.HapticHelper
 import com.rvgroup.novacalculator.util.ShareHelper
 import com.rvgroup.novacalculator.util.SpeechHelper
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Native Android <-> WebView Bridge for Nova Calculator
@@ -48,10 +54,33 @@ class NovaNativeBridge(
 
     @JavascriptInterface
     fun readClipboard(): String {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            return readClipboardInternal()
+        }
+        var result = ""
+        val latch = CountDownLatch(1)
+        mainHandler.post {
+            try {
+                result = readClipboardInternal()
+            } finally {
+                latch.countDown()
+            }
+        }
+        try {
+            latch.await(300, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {}
+        return result
+    }
+
+    private fun readClipboardInternal(): String {
         return try {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val item = cm?.primaryClip?.getItemAt(0)
-            item?.coerceToText(context)?.toString() ?: ""
+            val clip = cm?.primaryClip
+            if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0)?.coerceToText(context)?.toString() ?: ""
+            } else {
+                ""
+            }
         } catch (_: Exception) {
             ""
         }
@@ -90,10 +119,18 @@ class NovaNativeBridge(
 
     @JavascriptInterface
     fun openExternalUrl(url: String) {
+        val parsed = try {
+            Uri.parse(url.trim())
+        } catch (_: Exception) {
+            return
+        }
+        val scheme = parsed.scheme?.lowercase() ?: return
+        if (scheme != "https" && scheme != "http") return
+
         mainHandler.post {
             try {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                val intent = Intent(Intent.ACTION_VIEW, parsed).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
             } catch (_: Exception) {}
@@ -101,5 +138,13 @@ class NovaNativeBridge(
     }
 
     @JavascriptInterface
-    fun getAppVersion(): String = "2.1.0"
+    fun setSystemBarColor(colorHex: String) {
+        if (!colorHex.matches(Regex("^#[0-9a-fA-F]{6}$"))) return
+        mainHandler.post {
+            (context as? MainActivity)?.applySystemBarColor(colorHex)
+        }
+    }
+
+    @JavascriptInterface
+    fun getAppVersion(): String = BuildConfig.VERSION_NAME
 }

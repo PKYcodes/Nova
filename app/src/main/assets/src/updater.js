@@ -1,8 +1,12 @@
-// ---------- In-App GitHub Releases Auto-Update Engine (v2.0.0) ----------
+// ---------- In-App GitHub Releases Auto-Update Engine ----------
 import { showToast } from "./toast.js";
 import { vibrate } from "./audio.js";
 
-export const CURRENT_VERSION = "2.1.0";
+export const CURRENT_VERSION =
+  (window.AndroidBridge && typeof window.AndroidBridge.getAppVersion === "function"
+    ? window.AndroidBridge.getAppVersion()
+    : null) || "2.1.1";
+
 export const githubRepo = "Pkycodes/Nova";
 const LAST_UPDATE_CHECK_KEY = "nova_last_update_check";
 
@@ -10,12 +14,16 @@ const updateModal = document.getElementById("updateModal");
 const updateModalCloseBtn = document.getElementById("updateModalCloseBtn");
 const updateModalInstallBtn = document.getElementById("updateModalInstallBtn");
 const updateNewVersionBadge = document.getElementById("updateNewVersionBadge");
+const updateCurrentVersion = document.getElementById("updateCurrentVersion");
 const updateReleaseNotes = document.getElementById("updateReleaseNotes");
 const updateModalTitle = document.getElementById("updateModalTitle");
 const updateModalSub = document.getElementById("updateModalSub");
 const checkUpdateMenuBtn = document.getElementById("checkUpdateMenuBtn");
 const updateMenuStatus = document.getElementById("updateMenuStatus");
 const updateAvailableBadge = document.getElementById("updateAvailableBadge");
+
+if (updateMenuStatus) updateMenuStatus.textContent = `v${CURRENT_VERSION}`;
+if (updateCurrentVersion) updateCurrentVersion.textContent = `v${CURRENT_VERSION}`;
 
 let latestReleaseData = null;
 
@@ -43,7 +51,7 @@ export async function checkForAppUpdates(interactive = false) {
     let release = null;
     if (res.ok) {
       release = await res.json();
-    } else {
+    } else if (res.status === 404) {
       const listRes = await fetch(`https://api.github.com/repos/${githubRepo}/releases`, {
         headers: { Accept: "application/vnd.github.v3+json" }
       });
@@ -51,13 +59,13 @@ export async function checkForAppUpdates(interactive = false) {
         const list = await listRes.json();
         if (Array.isArray(list) && list.length > 0) release = list[0];
       }
+    } else {
+      throw new Error(`HTTP ${res.status}`);
     }
 
     if (!release) {
       if (updateMenuStatus) updateMenuStatus.textContent = `v${CURRENT_VERSION} (Latest)`;
-      if (interactive) {
-        showUpToDateModal();
-      }
+      if (interactive) showUpToDateModal();
       return;
     }
 
@@ -73,14 +81,12 @@ export async function checkForAppUpdates(interactive = false) {
       latestReleaseData = release;
       if (updateAvailableBadge) updateAvailableBadge.hidden = true;
       if (updateMenuStatus) updateMenuStatus.textContent = `v${CURRENT_VERSION} (Latest)`;
-      if (interactive) {
-        showUpToDateModal(release);
-      }
+      if (interactive) showUpToDateModal(release);
     }
   } catch (e) {
-    if (updateMenuStatus) updateMenuStatus.textContent = `v${CURRENT_VERSION} (Latest)`;
+    if (updateMenuStatus) updateMenuStatus.textContent = `v${CURRENT_VERSION}`;
     if (interactive) {
-      showUpToDateModal();
+      showToast("Update check fail hua — internet connection check karein", 2500);
     }
   }
 }
@@ -88,6 +94,7 @@ export async function checkForAppUpdates(interactive = false) {
 function showUpdateModal(release, hasNewUpdate = true) {
   if (!updateModal) return;
   const tag = release?.tag_name || `v${CURRENT_VERSION}`;
+  if (updateCurrentVersion) updateCurrentVersion.textContent = `v${CURRENT_VERSION}`;
   if (updateModalTitle) {
     updateModalTitle.textContent = hasNewUpdate ? "🚀 New Update Available!" : "✓ App is Up to Date";
   }
@@ -99,7 +106,7 @@ function showUpdateModal(release, hasNewUpdate = true) {
   if (updateNewVersionBadge) updateNewVersionBadge.textContent = tag;
   if (updateReleaseNotes) {
     updateReleaseNotes.textContent = release?.body ||
-      "v2.1.0: Added Discount & Margin Calculator, Bill Splitter, 12-Key Scientific Mode, Area & Data Converter, ₹5/₹2/₹1 Cash Tally, and 100% Media-Stream Voice Engine.";
+      `v${CURRENT_VERSION}: Stability fixes, improved large-number speech & formatting, safer sharing, and offline reliability.`;
   }
   if (updateModalInstallBtn) {
     updateModalInstallBtn.textContent = hasNewUpdate ? "Update Now ⬇" : "View GitHub Releases ↗";
@@ -118,7 +125,11 @@ export function hideUpdateModal() {
 if (updateModalInstallBtn) {
   updateModalInstallBtn.addEventListener("click", () => {
     hideUpdateModal();
-    const apkAsset = latestReleaseData?.assets?.find((a) => a.name && a.name.endsWith(".apk"));
+    const assets = Array.isArray(latestReleaseData?.assets) ? latestReleaseData.assets : [];
+    // Prefer signed Release APK over Debug APK
+    const apkAsset =
+      assets.find((a) => a.name && a.name.endsWith(".apk") && !/debug/i.test(a.name)) ||
+      assets.find((a) => a.name && a.name.endsWith(".apk"));
     const downloadUrl = apkAsset?.browser_download_url || latestReleaseData?.html_url || `https://github.com/${githubRepo}/releases/latest`;
 
     showToast("Opening GitHub Release...");
@@ -145,6 +156,6 @@ const lastCheck = parseInt(localStorage.getItem(LAST_UPDATE_CHECK_KEY) || "0", 1
 if (Date.now() - lastCheck > 4 * 3600 * 1000) {
   setTimeout(() => {
     checkForAppUpdates(false);
-    localStorage.setItem(LAST_UPDATE_CHECK_KEY, Date.now().toString());
+    try { localStorage.setItem(LAST_UPDATE_CHECK_KEY, Date.now().toString()); } catch (e) {}
   }, 3500);
 }

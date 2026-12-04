@@ -29,8 +29,12 @@ function runAgeCalc() {
     ageResult.innerHTML = "Dono dates chuno";
     return;
   }
-  const d1 = new Date(ageFromDate.value);
-  const d2 = new Date(ageToDate.value);
+  const parseLocalDate = (iso) => {
+    const [y, m, d] = iso.split("-").map((n) => parseInt(n, 10));
+    return new Date(y, (m || 1) - 1, d || 1);
+  };
+  const d1 = parseLocalDate(ageFromDate.value);
+  const d2 = parseLocalDate(ageToDate.value);
   const { years, months, days, totalDays } = diffDates(d1, d2);
   const weeks = Math.floor(totalDays / 7);
   ageResult.innerHTML =

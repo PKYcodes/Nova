@@ -32,20 +32,50 @@ function drawGlow(ctx, x, y, r, color) {
   ctx.fill();
 }
 
+/**
+ * Wraps text into lines fitting within maxWidth.
+ * Preserves explicit newlines and breaks overly long space-less tokens character-by-character
+ * so text NEVER overflows or gets cut off on the canvas.
+ */
 function wrapText(ctx, text, maxWidth) {
-  const words = text.split(" ");
-  let line = "";
+  const paragraphs = String(text ?? "").split(/\r?\n/);
   const lines = [];
-  words.forEach((word) => {
-    const test = line ? line + " " + word : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = test;
+
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    let line = "";
+
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width <= maxWidth) {
+        line = test;
+        continue;
+      }
+
+      if (line) {
+        lines.push(line);
+        line = "";
+      }
+
+      // If the single word itself exceeds maxWidth, split it cleanly by characters
+      if (ctx.measureText(word).width > maxWidth) {
+        let chunk = "";
+        for (const ch of Array.from(word)) {
+          if (chunk && ctx.measureText(chunk + ch).width > maxWidth) {
+            lines.push(chunk);
+            chunk = ch;
+          } else {
+            chunk += ch;
+          }
+        }
+        line = chunk;
+      } else {
+        line = word;
+      }
     }
-  });
-  if (line) lines.push(line);
+    if (line) lines.push(line);
+  }
   return lines;
 }
 
@@ -78,19 +108,38 @@ function generateShareCard({ expr, result, note, ts }) {
   const resultText = "= " + result;
   let resultFontSize = 92;
   mctx.font = `800 ${resultFontSize}px 'Courier New', monospace`;
-  while (mctx.measureText(resultText).width > W - 160 && resultFontSize > 40) {
+  while (mctx.measureText(resultText).width > W - 160 && resultFontSize > 28) {
     resultFontSize -= 4;
     mctx.font = `800 ${resultFontSize}px 'Courier New', monospace`;
   }
 
+  // Wrap long notes cleanly across multiple lines with a soft callout box
+  const cleanNote = note ? String(note).trim() : "";
+  const noteMaxWidth = W - 240;
+  const noteLineHeight = 38;
+  const maxNoteLines = 10;
+  let noteLines = [];
+  if (cleanNote) {
+    mctx.font = "600 26px 'Segoe UI', sans-serif";
+    noteLines = clampLines(mctx, wrapText(mctx, "🏷 " + cleanNote, noteMaxWidth), noteMaxWidth, maxNoteLines);
+  }
+
   const titleY = 165;
-  const exprStartY = 305;
-  const exprBlockHeight = exprLineHeight * exprLines.length;
-  const resultY = exprStartY + exprBlockHeight + 85;
-  const noteY = resultY + 85;
-  const footerGap = 110;
-  const footerStartY = (note ? noteY : resultY) + footerGap;
-  const H = Math.max(960, footerStartY + 190);
+  const exprStartY = 290;
+  const exprBlockHeight = Math.max(exprLineHeight, exprLineHeight * exprLines.length);
+  const resultY = exprStartY + exprBlockHeight + 82;
+
+  const noteBoxPadY = 22;
+  const noteBoxTop = resultY + 46;
+  const noteBlockHeight = noteLines.length
+    ? noteLines.length * noteLineHeight + noteBoxPadY * 2
+    : 0;
+  const noteTextStartY = noteBoxTop + noteBoxPadY + 26;
+
+  const contentBottomY = noteLines.length ? noteBoxTop + noteBlockHeight : resultY + 20;
+  const footerGap = 95;
+  const footerStartY = contentBottomY + footerGap;
+  const H = Math.max(960, footerStartY + 210);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -124,7 +173,7 @@ function generateShareCard({ expr, result, note, ts }) {
   ctx.font = "700 30px 'Segoe UI', sans-serif";
   ctx.fillText("✦ NOVA CALCULATOR", W / 2, titleY);
 
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.fillStyle = "rgba(255,255,255,0.58)";
   ctx.font = "500 34px 'Courier New', monospace";
   drawLines(ctx, exprLines, W / 2, exprStartY, exprLineHeight);
 
@@ -135,10 +184,21 @@ function generateShareCard({ expr, result, note, ts }) {
   ctx.fillText(resultText, W / 2, resultY);
   ctx.shadowBlur = 0;
 
-  if (note) {
+  if (noteLines.length) {
+    // Subtle amber rounded pill/box behind multi-line note
+    const boxX = 100;
+    const boxW = W - 200;
+    ctx.fillStyle = "rgba(255, 178, 61, 0.10)";
+    roundRectPath(ctx, boxX, noteBoxTop, boxW, noteBlockHeight, 20);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 178, 61, 0.32)";
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, boxX, noteBoxTop, boxW, noteBlockHeight, 20);
+    ctx.stroke();
+
     ctx.fillStyle = "#ffb23d";
-    ctx.font = "600 28px 'Segoe UI', sans-serif";
-    ctx.fillText("🏷 " + note, W / 2, noteY);
+    ctx.font = "600 26px 'Segoe UI', sans-serif";
+    drawLines(ctx, noteLines, W / 2, noteTextStartY, noteLineHeight);
   }
 
   // Timestamp

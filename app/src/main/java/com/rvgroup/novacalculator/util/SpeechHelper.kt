@@ -31,32 +31,34 @@ class SpeechHelper(private val activity: Activity) : TextToSpeech.OnInitListener
     }
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            isReady = true
-            tts?.apply {
-                setSpeechRate(1.0f)
-                setPitch(1.0f)
-                try {
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
-                } catch (_: Exception) {}
-            }
+        mainHandler.post {
+            if (status == TextToSpeech.SUCCESS) {
+                isReady = true
+                tts?.apply {
+                    setSpeechRate(1.0f)
+                    setPitch(1.0f)
+                    try {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build()
+                        )
+                    } catch (_: Exception) {}
+                }
 
-            val qPrimary = pendingPrimary
-            val qFallback = pendingFallback
-            val qLang = pendingLang
-            if (qPrimary != null && qLang != null) {
-                pendingPrimary = null
-                pendingFallback = null
-                pendingLang = null
-                speakWithFallback(qPrimary, qFallback ?: qPrimary, qLang)
+                val qPrimary = pendingPrimary
+                val qFallback = pendingFallback
+                val qLang = pendingLang
+                if (qPrimary != null && qLang != null) {
+                    pendingPrimary = null
+                    pendingFallback = null
+                    pendingLang = null
+                    speakWithFallback(qPrimary, qFallback ?: qPrimary, qLang)
+                }
+            } else {
+                Log.e("SpeechHelper", "TTS onInit failed with status $status")
             }
-        } else {
-            Log.e("SpeechHelper", "TTS onInit failed with status $status")
         }
     }
 

@@ -141,7 +141,7 @@
         <div class="menu-version-card">
           <div class="menu-version-row">
             <span class="menu-version-name">Nova Calculator</span>
-            <span class="menu-version-pill" id="updateMenuStatus">v2.1.0</span>
+            <span class="menu-version-pill" id="updateMenuStatus">v2.1.1</span>
           </div>
           <button class="check-update-btn" id="checkUpdateMenuBtn" type="button">
             <svg viewBox="0 0 24 24" width="13" height="13"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
@@ -340,6 +340,7 @@
     <div class="share-preview-card">
       <div class="share-preview-expr" id="shareExprPreview">25 × 4</div>
       <div class="share-preview-res" id="shareResultPreview">= 100</div>
+      <div class="share-preview-note" id="shareNotePreview" hidden></div>
       <div class="share-preview-brand">✦ Nova Calculator — Powered by RV Group</div>
     </div>
     <div class="share-grid">
@@ -366,6 +367,10 @@
       <button class="share-btn share-system" data-share-channel="system">
         <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="18" cy="5" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="6" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="18" cy="19" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" stroke="currentColor" stroke-width="1.8"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" stroke="currentColor" stroke-width="1.8"/></svg>
         <span>Image Card</span>
+      </button>
+      <button class="share-btn share-copy" data-share-channel="copy">
+        <svg viewBox="0 0 24 24" width="22" height="22"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+        <span>Copy Text</span>
       </button>
     </div>
   </div>
@@ -504,55 +509,55 @@
       <div class="cash-row">
         <span class="cash-denom">₹ 500</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_500" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_500" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_500">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 200</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_200" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_200" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_200">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 100</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_100" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_100" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_100">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 50</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_50" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_50" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_50">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 20</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_20" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_20" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_20">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 10</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_10" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_10" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_10">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 5</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_5" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_5" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_5">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 2</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_2" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_2" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_2">₹ 0</span>
       </div>
       <div class="cash-row">
         <span class="cash-denom">₹ 1</span>
         <span class="cash-mul">×</span>
-        <input type="number" inputmode="numeric" class="cash-input" id="noteCount_1" placeholder="0" />
+        <input type="number" inputmode="numeric" min="0" class="cash-input" id="noteCount_1" placeholder="0" />
         <span class="cash-subtotal" id="subtotal_1">₹ 0</span>
       </div>
     </div>
@@ -697,9 +702,9 @@
       </div>
     </div>
     <div class="update-version-row">
-      <span>Current: <b>v2.1.0</b></span>
+      <span>Current: <b id="updateCurrentVersion">v2.1.1</b></span>
       <span class="update-arrow">→</span>
-      <span class="update-badge" id="updateNewVersionBadge">v2.1.0</span>
+      <span class="update-badge" id="updateNewVersionBadge">v2.1.1</span>
     </div>
     <div class="update-notes-box">
       <strong>What's New:</strong>
@@ -720,7 +725,7 @@
     <ul class="onboarding-list">
       <li><b>Number pe tap karo</b> — us number ke andar edit-caret le jaata hai</li>
       <li><b>Result ko long-press karo</b> — copy ho jaata hai clipboard mein</li>
-      <li><b>CHECK button</b> — step-by-step breakdown; 3 sec hold = auto-play</li>
+      <li><b>CHECK button</b> — step-by-step breakdown; 1.5 sec hold = auto-play</li>
       <li><b>History mein kisi entry pe tap</b> — usi result se aage calculate continue karo</li>
       <li><b>⋮ menu</b> — paste, share (WhatsApp bhi), unit converter, age calculator, theme — sab yahin</li>
     </ul>

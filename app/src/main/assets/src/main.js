@@ -4,7 +4,7 @@ import "./diagnostics.js";
 import { hooks } from "./state.js";
 import { render, updateMemoryBadge, pulseSuccess } from "./render.js";
 import { saveHistory, renderHistory } from "./history.js";
-import { onCalculationSuccess } from "./checkOverlay.js";
+import { onCalculationSuccess, dismissCheckOverlay } from "./checkOverlay.js";
 import { enableShareMenuItem } from "./menu.js";
 
 import "./theme.js";
@@ -73,14 +73,15 @@ window.__novaHandleBack = () => {
     const el = document.getElementById(id);
     if (el && el.classList.contains("open")) {
       el.classList.remove("open");
-      const bd = document.getElementById(id.replace("Drawer", "Backdrop"));
+      const backdropId = id === "drawer" ? "drawerBackdrop" : id.replace("Drawer", "Backdrop");
+      const bd = document.getElementById(backdropId);
       if (bd) bd.classList.remove("open");
       return true;
     }
   }
   const chk = document.getElementById("checkOverlay");
   if (chk && !chk.hidden) {
-    chk.hidden = true;
+    dismissCheckOverlay();
     return true;
   }
   return false;
